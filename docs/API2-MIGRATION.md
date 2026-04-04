@@ -123,7 +123,7 @@ action.options = { val: { isExpression: false, value: '1' } }
 
 Reads must also unwrap: `action.options.val` → `action.options.val.value` (with guards for old format).
 
-**Note:** A new upgrade script (position 4) should be added to migrate any existing bare-value options to the wrapped format, using `FixupNumericOrVariablesValueToExpressions` where appropriate.
+**Implementation:** Added `val(v)` and `unwrap(opt)` helpers at the top of `upgrades.js`. All option reads use `unwrap()`, all writes use `val()`. The `wbCustom` existence check changed from `hasOwnProperty` to `=== undefined`. Config values remain plain objects (not wrapped).
 
 ---
 
@@ -137,18 +137,18 @@ Reads must also unwrap: `action.options.val` → `action.options.val.value` (wit
 ```
 
 **After:** Presets are registered via `setPresetDefinitions(structure, presets)` with two arguments:
-1. `presets` — flat object of preset definitions (remove `category`)
-2. `structure` — array of sections containing groups that reference preset IDs
+1. `presets` — flat object of preset definitions (remove `category`, change `type: 'button'` to `type: 'simple'`)
+2. `structure` — array of sections that reference preset IDs directly (no groups needed for simple cases)
 
 ```javascript
 const structure = [
-  { id: 'pan-tilt', name: 'Pan/Tilt', definitions: [
-    { id: 'movement', type: 'simple', name: 'Movement', presets: ['panTilt-up', 'panTilt-down', ...] }
-  ]}
+  { id: 'pan-tilt', name: 'Pan/Tilt', definitions: ['panTilt-up', 'panTilt-down', ...] }
 ]
 ```
 
-**Why:** API 2.0 introduces a hierarchical preset organization (sections → groups → definitions) replacing the flat category system.
+**Implementation:** `getPresetDefinitions()` now returns `{ structure, presets }`. Structure is built dynamically by collecting filtered preset IDs per category. Categories map to section IDs: `'Pan/Tilt'` → `'pan-tilt'`, etc. `main.js` destructures and passes both args.
+
+**Why:** API 2.0 introduces a hierarchical preset organization (sections → groups → definitions) replacing the flat category system. The `definitions` property accepts either group objects or direct preset ID strings.
 
 ---
 
@@ -157,9 +157,14 @@ const structure = [
 Update `package.json`:
 - `@companion-module/base`: `~1.11.0` → `~2.0.3`
 - `@companion-module/tools`: `^2.6.1` → `^3.0.0`
+- `eslint`: `^9.27.0` → `^9.39.3` (peer dep of tools 3.x)
+- `prettier`: `^3.5.3` → `^3.8.1` (peer dep of tools 3.x)
+- `packageManager`: `yarn@4.9.1` → `yarn@4.13.0` (needed for parent `.yarnrc.yml` compat)
 - Node engine: `>=22 <23` → `^22.20`
 
 Run `yarn install` to update lockfile.
+
+**Note:** Yarn version bump was required because the parent Companion repo's `.yarnrc.yml` uses `npmMinimalAgeGate` which Yarn 4.9.x doesn't recognize.
 
 ---
 
