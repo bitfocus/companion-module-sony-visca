@@ -1,3 +1,9 @@
+// Helper to wrap a bare value for the API 2.0 option format
+const val = (v) => ({ isExpression: false, value: v })
+
+// Helper to read the inner value from an API 2.0 option
+const unwrap = (opt) => opt?.value
+
 export const UpgradeScripts = [
 	/*
 	 * Place your upgrade scripts here
@@ -22,159 +28,156 @@ export const UpgradeScripts = [
 				// ### Pan/Tilt ###
 				case 'ptSpeedU':
 					action.actionId = 'panTiltSpeedAdjust'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'ptSpeedD':
 					action.actionId = 'panTiltSpeedAdjust'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 
 				// ### Lens ###
 				case 'ciZoom':
 					action.actionId = 'zoomMode'
-					action.options = { mode: action.options.bol == '1' ? '4' : '3' }
+					action.options = { mode: val(unwrap(action.options.bol) == '1' ? '4' : '3') }
 					result.updatedActions.push(action)
 					break
 
 				// ### Exposure ###
 				case 'gainU':
 					action.actionId = 'gainAdjust'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'gainD':
 					action.actionId = 'gainAdjust'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'irisU':
 					action.actionId = 'irisAdjust'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'irisD':
 					action.actionId = 'irisAdjust'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'shutU':
 					action.actionId = 'shutterAdjust'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'shutD':
 					action.actionId = 'shutterAdjust'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'brightnessU':
 					action.actionId = 'brightnessAdjust'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'brightnessD':
 					action.actionId = 'brightnessAdjust'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'aperture':
-					if (action.options.val == '0') {
-						action.options.val = '3'
+					if (unwrap(action.options.val) == '0') {
+						action.options.val = val('3')
 					}
 					result.updatedActions.push(action)
 					break
 				case 'apertureU':
 					action.actionId = 'aperture'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'apertureD':
 					action.actionId = 'aperture'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'exposureCompU':
 					action.actionId = 'exposureComp'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'exposureCompD':
 					action.actionId = 'exposureComp'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'exposureCompReset':
 					action.actionId = 'exposureComp'
-					action.options = { val: '3' }
+					action.options = { val: val('3') }
 					result.updatedActions.push(action)
 					break
 
 				// ### Color ###
 				case 'wbIndoor':
 					action.actionId = 'whiteBal'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'wbOutdoor':
 					action.actionId = 'whiteBal'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'wbRedUp':
 					action.actionId = 'wbAdjust'
-					action.options = { rb: 'r', val: '1' }
+					action.options = { rb: val('r'), val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'wbRedDown':
 					action.actionId = 'wbAdjust'
-					action.options = { rb: 'r', val: '2' }
+					action.options = { rb: val('r'), val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'wbBlueUp':
 					action.actionId = 'wbAdjust'
-					action.options = { rb: 'b', val: '1' }
+					action.options = { rb: val('b'), val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'wbBlueDown':
 					action.actionId = 'wbAdjust'
-					action.options = { rb: 'b', val: '2' }
+					action.options = { rb: val('b'), val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'wbRedS':
 					action.actionId = 'wbCustom'
-					action.options = { rSet: true, val: action.options.rVal, bSet: false }
+					action.options = { rSet: val(true), val: action.options.rVal, bSet: val(false) }
 					result.updatedActions.push(action)
 					break
 				case 'wbBlueS':
 					action.actionId = 'wbCustom'
-					action.options = { bSet: true, val: action.options.bVal, rSet: false }
+					action.options = { bSet: val(true), val: action.options.bVal, rSet: val(false) }
 					result.updatedActions.push(action)
 					break
 				case 'wbCustom':
-					if (
-						!Object.prototype.hasOwnProperty.call(action.options, 'rSet') &&
-						!Object.prototype.hasOwnProperty.call(action.options, 'bSet')
-					) {
-						action.options.rSet = true
-						action.options.bSet = true
+					if (action.options.rSet === undefined && action.options.bSet === undefined) {
+						action.options.rSet = val(true)
+						action.options.bSet = val(true)
 						result.updatedActions.push(action)
 					}
 					break
 				case 'wbOffsetUp':
 					action.actionId = 'wbOffsetAdjust'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'wbOffsetDown':
 					action.actionId = 'wbOffsetAdjust'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'wbOffsetReset':
 					action.actionId = 'wbOffsetAdjust'
-					action.options = { val: '3' }
+					action.options = { val: val('3') }
 					result.updatedActions.push(action)
 					break
 
@@ -185,32 +188,32 @@ export const UpgradeScripts = [
 				// ### Misc ###
 				case 'camOn':
 					action.actionId = 'cameraPower'
-					action.options = { val: '02' }
+					action.options = { val: val('02') }
 					result.updatedActions.push(action)
 					break
 				case 'camOff':
 					action.actionId = 'cameraPower'
-					action.options = { val: '03' }
+					action.options = { val: val('03') }
 					result.updatedActions.push(action)
 					break
 				case 'menuToggle':
 					action.actionId = 'menu'
-					action.options = { val: '1' }
+					action.options = { val: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'menuEnter':
 					action.actionId = 'menu'
-					action.options = { val: '2' }
+					action.options = { val: val('2') }
 					result.updatedActions.push(action)
 					break
 				case 'setHeldFeedback':
 					action.actionId = 'buttonFeedback'
-					action.options = { bol: '1' }
+					action.options = { bol: val('1') }
 					result.updatedActions.push(action)
 					break
 				case 'clearHeldFeedback':
 					action.actionId = 'buttonFeedback'
-					action.options = { bol: '0' }
+					action.options = { bol: val('0') }
 					result.updatedActions.push(action)
 					break
 			}
@@ -254,12 +257,12 @@ export const UpgradeScripts = [
 			switch (feedback.feedbackId) {
 				case 'exposureManual':
 					feedback.feedbackId = 'exposureMode'
-					feedback.options = { mode: 'Manual' }
+					feedback.options = { mode: val('Manual') }
 					result.updatedFeedbacks.push(feedback)
 					break
 				case 'autoExposureOn':
 					feedback.feedbackId = 'exposureMode'
-					feedback.options = { mode: 'Auto' }
+					feedback.options = { mode: val('Auto') }
 					result.updatedFeedbacks.push(feedback)
 					break
 			}
@@ -294,17 +297,17 @@ export const UpgradeScripts = [
 				case 'recallPset':
 				case 'speedPset':
 				case 'setPresetSelector': {
-					const val = action.options.val
-					if (val !== undefined && val !== 'ps' && typeof val === 'string') {
-						action.options.val = parseInt(val, 16) + 1
+					const v = unwrap(action.options.val)
+					if (v !== undefined && v !== 'ps' && typeof v === 'string') {
+						action.options.val = val(parseInt(v, 16) + 1)
 						result.updatedActions.push(action)
 					}
 					break
 				}
 				case 'presetSeparateDuration': {
-					const preset = action.options.preset
-					if (preset !== undefined && preset !== 'ps' && typeof preset === 'string') {
-						action.options.preset = parseInt(preset, 16) + 1
+					const v = unwrap(action.options.preset)
+					if (v !== undefined && v !== 'ps' && typeof v === 'string') {
+						action.options.preset = val(parseInt(v, 16) + 1)
 						result.updatedActions.push(action)
 					}
 					break
