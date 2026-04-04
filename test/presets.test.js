@@ -1,6 +1,6 @@
 import { getPresetDefinitions } from '../src/presets'
 
-const presetDefinitions = getPresetDefinitions()
+const { presets } = getPresetDefinitions()
 const actions = []
 const feedbacks = []
 
@@ -16,7 +16,7 @@ const walk = (obj) => {
 		}
 	}
 }
-walk(presetDefinitions)
+walk(presets)
 
 describe('ensureActionsHaveOptions', () => {
 	it.each(actions)(`is an object with an actionId and options`, (action) => {

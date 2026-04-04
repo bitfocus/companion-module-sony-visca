@@ -139,7 +139,8 @@ export default class SonyVISCAInstance extends InstanceBase {
 
 		const actionIds = new Set(Object.keys(actions))
 		const feedbackIds = new Set(Object.keys(feedbacks))
-		this.setPresetDefinitions(getPresetDefinitions(this, actionIds, feedbackIds))
+		const { structure, presets } = getPresetDefinitions(this, actionIds, feedbackIds)
+		this.setPresetDefinitions(structure, presets)
 
 		const modelId = this.config.model
 		const model = MODELS.find((m) => m.id === modelId)
