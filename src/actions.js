@@ -137,7 +137,7 @@ function getPanTiltActionDefinitions(self, camId, speed) {
 					self.state.ptSlowMode = 'Slow'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 				self.VISCA.sendLowPriorityInquiry('090644')
 			},
 		},
@@ -644,7 +644,7 @@ function getLensActionDefinitions(self, camId) {
 						break
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		zoomModeToggle: {
@@ -698,7 +698,7 @@ function getLensActionDefinitions(self, camId) {
 				self.VISCA.send(camId + '\x01\x04\x06' + viscaCmds[target] + '\xFF')
 				self.state.zoomMode = stateNames[target]
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		zoomSpeedAdjust: {
@@ -807,7 +807,7 @@ function getLensActionDefinitions(self, camId) {
 					self.state.focusMode = 'Auto'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		focusN: {
@@ -1130,7 +1130,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.VISCA.send(camId + '\x01\x04\x39' + viscaCmds[val] + '\xFF')
 					self.state.exposureMode = stateNames[val]
 					self.updateVariables()
-					self.checkFeedbacks()
+					self.checkAllFeedbacks()
 				}
 			},
 		},
@@ -1175,7 +1175,7 @@ function getExposureActionDefinitions(self, camId) {
 				self.VISCA.send(camId + '\x01\x04\x39' + viscaCmds[target] + '\xFF')
 				self.state.exposureMode = stateNames[target]
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		irisAdjust: {
@@ -1435,7 +1435,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.state.expCompOnOff = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		exposureComp: {
@@ -1601,7 +1601,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.state.backlightComp = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		spotlightComp: {
@@ -1630,7 +1630,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.state.spotlightComp = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		autoSlowShutter: {
@@ -1659,7 +1659,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.state.slowShutter = 'Manual'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		highSensitivity: {
@@ -1689,7 +1689,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.state.highSensitivity = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		lowLightBasisBrightness: {
@@ -1719,7 +1719,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.state.lowLightBasisBrightness = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 				self.VISCA.sendLowPriorityInquiry('090539')
 			},
 		},
@@ -1832,7 +1832,7 @@ function getExposureActionDefinitions(self, camId) {
 					self.state.ve = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		veSettings: {
@@ -3378,7 +3378,7 @@ function getPresetActionDefinitions(self, camId) {
 				self.VISCA.send(camId + '\x01\x04\x3F\x02' + String.fromCharCode(presetNumber & 0xff) + '\xFF')
 				self.state.lastPresetUsed = presetNumber + 1
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		speedPset: {
@@ -3421,7 +3421,7 @@ function getPresetActionDefinitions(self, camId) {
 			callback: async (event) => {
 				self.state.presetSelector = event.options.val
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		modifyPresetSelector: {
@@ -3461,7 +3461,7 @@ function getPresetActionDefinitions(self, camId) {
 					self.state.presetSelector = r
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		presetSpeedSelect: {
@@ -3656,7 +3656,7 @@ function getMiscActionDefinitions(self, camId) {
 			],
 			callback: async (event) => {
 				self.state.heldThresholdReached = parseInt(event.options.bol)
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		internalRecording: {
@@ -3746,7 +3746,7 @@ function getMiscActionDefinitions(self, camId) {
 					self.state.flickerCancel = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		imageStabilizer: {
@@ -3782,7 +3782,7 @@ function getMiscActionDefinitions(self, camId) {
 					self.state.imageStabilizerHold = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		highResolution: {
@@ -3812,7 +3812,7 @@ function getMiscActionDefinitions(self, camId) {
 					self.state.highResolution = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		ICR: {
@@ -3842,7 +3842,7 @@ function getMiscActionDefinitions(self, camId) {
 					self.state.IRCutFilter = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		autoICR: {
@@ -3872,7 +3872,7 @@ function getMiscActionDefinitions(self, camId) {
 					self.state.IRCutFilterAuto = 'Manual'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		imgFlip: {
@@ -3900,7 +3900,7 @@ function getMiscActionDefinitions(self, camId) {
 					self.state.imageFlip = 'Off'
 				}
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		colorBar: {
@@ -4464,7 +4464,7 @@ function getMiscActionDefinitions(self, camId) {
 				self.VISCA.send(camId + '\x01\x7E\x04\x3A' + String.fromCharCode(val & 0x0f) + '\xFF')
 				self.state.ptzAutoFraming = val === 1 ? 'On' : 'Off'
 				self.updateVariables()
-				self.checkFeedbacks()
+				self.checkAllFeedbacks()
 			},
 		},
 		audioLevelControl: {
@@ -4869,8 +4869,7 @@ function getMiscActionDefinitions(self, camId) {
 					useVariables: true,
 				},
 			],
-			callback: async (event, context) => {
-				event.options.cmd = await context.parseVariablesInString(event.options.cmd)
+			callback: async (event) => {
 				const hexData = event.options.cmd.replace(/\s+/g, '')
 				const tempBuffer = Buffer.from(hexData, 'hex')
 				self.log('info', 'Custom Command: ' + self.VISCA.msgToString(tempBuffer, false))

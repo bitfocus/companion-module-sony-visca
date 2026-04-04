@@ -1,5 +1,6 @@
 {
 	"id": "sony-visca",
+	"type": "connection",
 	"name": "sony-visca",
 	"shortname": "VISCA",
 	"description": "Module to control PTZ cameras with Sony VISCA protocol over IP",

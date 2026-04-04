@@ -358,7 +358,11 @@ export function initVariables(activeBlocks, modelId) {
 	if (modelId && modelId !== 'other_all') {
 		filtered = filtered.filter((v) => !v.models || (modelId !== 'other_min' && v.models.has(modelId)))
 	}
-	this.setVariableDefinitions(filtered)
+	const defs = {}
+	for (const v of filtered) {
+		defs[v.variableId] = { name: v.name }
+	}
+	this.setVariableDefinitions(defs)
 	this.activeVariableIds = new Set(filtered.map((v) => v.variableId))
 }
 

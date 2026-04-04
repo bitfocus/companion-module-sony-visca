@@ -1,7 +1,7 @@
-import { InstanceBase, InstanceStatus, runEntrypoint } from '@companion-module/base'
+import { InstanceBase, InstanceStatus } from '@companion-module/base'
 import { promises as dns } from 'dns'
 import { getChoices, CHOICES } from './choices.js'
-import { UpgradeScripts } from './upgrades.js'
+export { UpgradeScripts } from './upgrades.js'
 import { getConfigDefinitions } from './config.js'
 import { getFeedbackDefinitions } from './feedbacks.js'
 import { getActionDefinitions } from './actions.js'
@@ -12,7 +12,7 @@ import { CAP_ADVANCED, CAP_AUTO_FRAMING, CAP_RAMP_CURVE, CAP_TALLY } from './mod
 import { getInquiryBlocks, parseInquiryResponse } from './inquiries.js'
 import { Visca } from './visca.js'
 
-class SonyVISCAInstance extends InstanceBase {
+export default class SonyVISCAInstance extends InstanceBase {
 	constructor(internal) {
 		super(internal)
 		this.initVariables = initVariables
@@ -75,7 +75,7 @@ class SonyVISCAInstance extends InstanceBase {
 		const stateKey = color === 'green' ? 'tallyGreen' : color === 'yellow' ? 'tallyYellow' : 'tallyRed'
 		this.state[stateKey] = 'On'
 		this.updateVariables()
-		this.checkFeedbacks()
+		this.checkAllFeedbacks()
 		this.tallyKeepaliveTimers[color] = setInterval(() => {
 			this.sendTallyCommand(color, true)
 		}, 10000)
@@ -91,7 +91,7 @@ class SonyVISCAInstance extends InstanceBase {
 			const stateKey = color === 'green' ? 'tallyGreen' : color === 'yellow' ? 'tallyYellow' : 'tallyRed'
 			this.state[stateKey] = 'Off'
 			this.updateVariables()
-			this.checkFeedbacks()
+			this.checkAllFeedbacks()
 		}
 	}
 
@@ -257,12 +257,12 @@ class SonyVISCAInstance extends InstanceBase {
 			if (this.state.recordingStatus !== 'Recording') {
 				if (this.state.recordingPulsePhase) {
 					this.state.recordingPulsePhase = false
-					this.checkFeedbacks()
+					this.checkAllFeedbacks()
 				}
 				return
 			}
 			this.state.recordingPulsePhase = !this.state.recordingPulsePhase
-			this.checkFeedbacks()
+			this.checkAllFeedbacks()
 		}, 500)
 	}
 
@@ -288,7 +288,7 @@ class SonyVISCAInstance extends InstanceBase {
 			callbacks[key] = (payload) => {
 				if (parseInquiryResponse(blockDef, payload, this.state, this.choices)) {
 					this.updateVariables()
-					this.checkFeedbacks()
+					this.checkAllFeedbacks()
 				}
 			}
 		}
@@ -343,7 +343,7 @@ class SonyVISCAInstance extends InstanceBase {
 			this.state.panPosition = panRaw >= panSign ? panRaw - (panSign << 1) : panRaw
 			this.state.tiltPosition = tiltRaw >= tiltSign ? tiltRaw - (tiltSign << 1) : tiltRaw
 			this.updateVariables()
-			this.checkFeedbacks()
+			this.checkAllFeedbacks()
 		}
 		this.VISCA.initializeInquiries(callbacks)
 		this.setupLowPriorityInquiries()
@@ -359,7 +359,7 @@ class SonyVISCAInstance extends InstanceBase {
 					this.state[stateKey] = payload[2] === 0x02 ? on : off
 					if (this.state[stateKey] !== prev) {
 						this.updateVariables()
-						this.checkFeedbacks()
+						this.checkAllFeedbacks()
 					}
 				}
 			}
@@ -421,7 +421,7 @@ class SonyVISCAInstance extends InstanceBase {
 					this.state.kneeMode = payload[2] === 0x04 ? 'Manual' : 'Auto'
 					if (this.state.kneeMode !== prev) {
 						this.updateVariables()
-						this.checkFeedbacks()
+						this.checkAllFeedbacks()
 					}
 				}
 			}
@@ -440,7 +440,7 @@ class SonyVISCAInstance extends InstanceBase {
 					this.state.ndFilterMode = (payload[2] & 0x0f) === 0x01 ? 'Variable' : 'Preset'
 					if (this.state.ndFilterMode !== prev) {
 						this.updateVariables()
-						this.checkFeedbacks()
+						this.checkAllFeedbacks()
 					}
 				}
 			}
@@ -461,7 +461,7 @@ class SonyVISCAInstance extends InstanceBase {
 					this.state.ptzAutoFraming = (payload[2] & 0x0f) === 0x01 ? 'On' : 'Off'
 					if (this.state.ptzAutoFraming !== prev) {
 						this.updateVariables()
-						this.checkFeedbacks()
+						this.checkAllFeedbacks()
 					}
 				}
 			}
@@ -495,8 +495,6 @@ class SonyVISCAInstance extends InstanceBase {
 		if (this.activeVariableIds?.has('recordingStatus')) {
 			this.setVariableValues({ recordingStatus: status })
 		}
-		this.checkFeedbacks()
+		this.checkAllFeedbacks()
 	}
 }
-
-runEntrypoint(SonyVISCAInstance, UpgradeScripts)
