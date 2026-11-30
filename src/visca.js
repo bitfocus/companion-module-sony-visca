@@ -23,6 +23,7 @@ export class Visca {
 	#lowPriorityCallbacks = {}
 	#lowPriorityKeys = []
 	#nextLowPriority = 0
+	#sendOnly = false
 
 	constructor(instance) {
 		this.#instance = instance
@@ -38,7 +39,25 @@ export class Visca {
 		return INQUIRY
 	}
 
+	/**
+	 * Send-only mode (camera feedback off): no replies are received, so commands are sent
+	 * immediately without flow control or timeouts, and inquiries are not sent at all.
+	 */
+	setSendOnly(enabled) {
+		this.#sendOnly = !!enabled
+		if (this.#sendOnly) this.stopPolling()
+	}
+
+	get sendOnly() {
+		return this.#sendOnly
+	}
+
 	send(payload, type = COMMAND, callback = null) {
+		if (this.#sendOnly) {
+			const isInquiry = type[0] === INQUIRY[0] && type[1] === INQUIRY[1]
+			if (!isInquiry && this.#instance.udpSocket) this.#transmit(payload, type)
+			return
+		}
 		const packet = { payload, type, callback }
 		if (this.#cts) {
 			this.#sendPacket(packet)
@@ -223,10 +242,23 @@ export class Visca {
 		}
 
 		this.#cts = false
+		const seq = this.#transmit(payload, type)
+		if (seq === null) return
+
+		this.#pendingSeq = seq
+		this.#activePackets[seq] = {
+			callback,
+			inquiryKey,
+			timer: setTimeout(() => this.#handleTimeout(seq), TIMEOUT_MS),
+		}
+	}
+
+	// Frame and send one VISCA over IP packet. Returns its sequence number, or null if not sent.
+	#transmit(payload, type) {
 		this.#packetCounter++
 		if (this.#packetCounter >= 0xffffffff) {
 			this.resetSequenceNumber()
-			return
+			return null
 		}
 
 		const payloadBuf = typeof payload === 'string' ? Buffer.from(payload, 'binary') : payload
@@ -237,18 +269,11 @@ export class Visca {
 		buffer.writeUInt32BE(this.#packetCounter, 4)
 		payloadBuf.copy(buffer, 8)
 
-		const seq = this.#packetCounter
-		this.#pendingSeq = seq
-		this.#activePackets[seq] = {
-			callback,
-			inquiryKey,
-			timer: setTimeout(() => this.#handleTimeout(seq), TIMEOUT_MS),
-		}
-
 		this.#instance.log('debug', this.msgToString(buffer))
 		const lastCmdSent = this.msgToString(buffer.subarray(8), false)
 		this.#instance.setVariableValues({ lastCmdSent })
 		this.#instance.udpSocket.send(buffer, this.#instance.viscaPort, this.#instance.viscaHost)
+		return this.#packetCounter
 	}
 
 	#drainOrIdle() {
@@ -304,6 +329,7 @@ export class Visca {
 
 	#schedulePoll() {
 		if (this.#pollTimer) clearTimeout(this.#pollTimer)
+		if (this.#sendOnly) return
 		if (this.#inquiryKeys.length > 0) {
 			this.#pollTimer = setTimeout(() => this.#sendNextInquiry(), 200)
 		}

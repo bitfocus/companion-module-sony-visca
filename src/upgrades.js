@@ -314,4 +314,13 @@ export const UpgradeScripts = [
 
 		return result
 	},
+
+	// Position 4 — camera feedback toggle (#137): existing connections keep feedback on
+	function feedbackToggle(_context, props) {
+		const result = { updatedActions: [], updatedConfig: null, updatedFeedbacks: [] }
+		if (props.config && props.config.enableFeedback === undefined) {
+			result.updatedConfig = { ...props.config, enableFeedback: true }
+		}
+		return result
+	},
 ]

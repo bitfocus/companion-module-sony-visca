@@ -1,5 +1,6 @@
 import { InstanceBase, InstanceStatus, runEntrypoint } from '@companion-module/base'
 import { promises as dns } from 'dns'
+import dgram from 'dgram'
 import { getChoices, CHOICES } from './choices.js'
 import { UpgradeScripts } from './upgrades.js'
 import { getConfigDefinitions } from './config.js'
@@ -188,6 +189,8 @@ class SonyVISCAInstance extends InstanceBase {
 
 		this.updateStatus(InstanceStatus.Connecting)
 		this.viscaPort = parseInt(this.config.port) || 52381
+		const feedbackEnabled = this.config.enableFeedback !== false
+		this.VISCA.setSendOnly(!feedbackEnabled)
 
 		// Resolve hostname to IPv4 address for response matching and shared socket
 		try {
@@ -196,6 +199,20 @@ class SonyVISCAInstance extends InstanceBase {
 		} catch (err) {
 			this.log('error', `DNS resolution failed for "${this.config.host}": ${err.message}`)
 			this.updateStatus(InstanceStatus.ConnectionFailure, `DNS resolution failed: ${err.message}`)
+			return
+		}
+
+		if (!feedbackEnabled) {
+			// Send-only: a private socket on an OS-assigned local port. Nothing listens on
+			// 52381, so another program on this computer (e.g. vMix) can receive camera replies.
+			this.udpSocket = dgram.createSocket('udp4')
+			this.udpSocket.on('error', (err) => {
+				this.updateStatus(InstanceStatus.ConnectionFailure, err.message)
+				this.log('error', 'Network error: ' + err.message)
+			})
+			this.log('info', `Camera feedback off: sending to ${this.viscaHost}:${this.viscaPort} without listening`)
+			this.updateStatus(InstanceStatus.Ok, 'Camera feedback off')
+			this.VISCA.resetSequenceNumber()
 			return
 		}
 
