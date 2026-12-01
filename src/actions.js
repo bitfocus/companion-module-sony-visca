@@ -887,6 +887,8 @@ function getLensActionDefinitions(self, camId) {
 		},
 		focusOpaf: {
 			name: 'One Push Auto Focus',
+			// FR7/AM7 don't implement 04 18; they use Push AF/MF (7E 04 58) instead (#88)
+			excludeModels: CAP_FR7_AM7,
 			options: [],
 			callback: async () => {
 				self.VISCA.send(camId + '\x01\x04\x18\x01\xFF')

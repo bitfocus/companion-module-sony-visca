@@ -128,11 +128,14 @@ export const CAP_AUTO_FRAMING = new Set([...FAMILY_FR7, ...FAMILY_AM7, '0621', '
  * - `other_all` gets everything.
  * - `other_min` only gets universal definitions.
  * - Real model IDs get universal + definitions whose `models` Set contains that ID.
+ * - `excludeModels` removes an otherwise universal definition from specific real models
+ *   (e.g. a standard VISCA command a particular camera doesn't implement).
  */
 export function filterByModel(definitions, modelId) {
 	if (modelId === 'other_all') return definitions
 	const filtered = {}
 	for (const [key, def] of Object.entries(definitions)) {
+		if (def.excludeModels?.has(modelId)) continue
 		if (!def.models || (modelId !== 'other_min' && def.models.has(modelId))) {
 			filtered[key] = def
 		}
