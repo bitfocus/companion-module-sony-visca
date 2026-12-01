@@ -677,7 +677,8 @@ const BLOCK_04_X400 = {
 		{
 			variable: 'blackLevel',
 			type: 'custom',
-			extract: (r) => ((r[3] & 0x0f) << 4) | ((r[4] >> 3) & 0x0f),
+			// Raw 00-60 with 30 = 0; reported as -48..+48 to match the camera's web UI
+			extract: (r) => (((r[3] & 0x0f) << 4) | ((r[4] >> 3) & 0x0f)) - 48,
 		},
 		{ variable: 'veLevel', type: 'bits', byte: 4, shift: 0, mask: 0x07 },
 		{ variable: 'blackGammaLevel', type: 'offset', byte: 5, shift: 2, mask: 0x0f, center: 7 },
