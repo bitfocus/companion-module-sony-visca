@@ -18,6 +18,7 @@ let markdown =
 	'- Type in the port of the device (default is 52381)\n' +
 	'- You can also specify the Camera ID  \n' +
 	'  (In most cases **id 1** is the best choice)\n' +
+	'- **Camera Feedback** (on by default) listens for camera replies to update variables and feedbacks. Sony cameras always reply to UDP port 52381, so only one program on a computer can receive them. If another program on the same computer (such as vMix) needs port 52381, turn Camera Feedback off. Companion will still send commands, but variables and feedbacks will only reflect what Companion has sent.\n' +
 	'\n' +
 	'## Enabling VISCA over IP on your camera\n' +
 	'\n' +

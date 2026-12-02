@@ -10,6 +10,7 @@ This module uses the Sony VISCA protocol to control PTZ cameras.
 - Type in the port of the device (default is 52381)
 - You can also specify the Camera ID  
   (In most cases **id 1** is the best choice)
+- **Camera Feedback** (on by default) listens for camera replies to update variables and feedbacks. Sony cameras always reply to UDP port 52381, so only one program on a computer can receive them. If another program on the same computer (such as vMix) needs port 52381, turn Camera Feedback off. Companion will still send commands, but variables and feedbacks will only reflect what Companion has sent.
 
 ## Enabling VISCA over IP on your camera
 
@@ -142,6 +143,7 @@ Please refer to the manual for your camera for specific instructions.
 - Color Hue Direct (per-color)
 - Gamma Select
 - Gamma Level Direct
+- Gamma Level Adjust (up/down/reset)
 - Knee Setting (on/off)
 - Knee Mode (Auto/Manual)
 - Detail Level Direct
@@ -154,8 +156,11 @@ Please refer to the manual for your camera for specific instructions.
 - Gamma Pattern Direct
 - Gamma Offset Direct
 - Knee Slope Direct
+- Knee Slope Adjust (up/down/reset)
 - Knee Point Direct
+- Knee Point Adjust (up/down/reset)
 - Black Gamma Level Direct
+- Black Gamma Level Adjust (up/down/reset)
 - Black Gamma Range
 - Preset White Direct (FR7)
 - Tint Direct (FR7)
@@ -338,6 +343,12 @@ Please refer to the manual for your camera for specific instructions.
 - Red Gain - tap for default (192)
 - Blue Gain - tap for default (192)
 - White Balance Offset - tap to reset
+- Saturation (Color Level) - tap to reset
+- Knee Point - tap to reset (6)
+- Knee Slope - tap to reset (0)
+- Gamma Level - tap to reset (0)
+- Black Gamma Level - tap to reset (0)
+- Black Level - tap to reset (0)
 - Pan/Tilt Speed - tap for default
 - Zoom Speed - tap for standard (1)
 - Focus Speed - tap for standard (1)
@@ -413,7 +424,7 @@ _Rotation enabled presets are intended for devices like the Stream Deck+ and the
 | wbOffset                | White Balance Offset                            |
 | cameraIdReported        | Camera ID (reported)                            |
 | kneeMode                | Knee Mode (Manual/Auto)                         |
-| kneeSlope               | Knee Slope                                      |
+| kneeSlope               | Knee Slope (-7 to +7)                           |
 | kneeSetting             | Knee Setting (on/off)                           |
 | kneePoint               | Knee Point                                      |
 | afOpTime                | AF Operating Time                               |
@@ -428,11 +439,11 @@ _Rotation enabled presets are intended for devices like the Stream Deck+ and the
 | highSensitivity         | High Sensitivity (on/off)                       |
 | chromaSuppress          | Chroma Suppress Level                           |
 | gainLimit               | Max Gain Limit                                  |
-| blackLevel              | Black Level                                     |
+| blackLevel              | Black Level (-48 to +48)                        |
 | veLevel                 | Visibility Enhancer Level                       |
-| blackGammaLevel         | Black Gamma Level                               |
+| blackGammaLevel         | Black Gamma Level (-7 to +7)                    |
 | veBrightnessComp        | VE Brightness Compensation                      |
-| gammaLevel              | Gamma Level                                     |
+| gammaLevel              | Gamma Level (-7 to +7)                          |
 | veCompLevel             | VE Compensation Level                           |
 | blackGammaRange         | Black Gamma Range                               |
 | gammaOffset             | Gamma Offset                                    |

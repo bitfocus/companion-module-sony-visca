@@ -1,6 +1,6 @@
 {
 	"name": "sony-visca",
-	"version": "2.12.1",
+	"version": "2.13.0",
 	"main": "src/main.js",
 	"type": "module",
 	"scripts": {
