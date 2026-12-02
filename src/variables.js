@@ -187,14 +187,14 @@ const FOCUS_RANGES = {
 }
 const FOCUS_DEFAULT_RANGE = [0x1000, 0xf000]
 
-function getFocusRange(modelId) {
+export function getFocusRange(modelId) {
 	return FOCUS_RANGES[modelId] ?? FOCUS_DEFAULT_RANGE
 }
 
 const ZOOM_OPTICAL_MAX = 0x4000
 const ZOOM_CIZ_MAX = 0x6000
 
-function getZoomMax(modelId, zoomMode) {
+export function getZoomMax(modelId, zoomMode) {
 	if (zoomMode === 'Optical') return ZOOM_OPTICAL_MAX
 	if (zoomMode === 'Clr Img') return ZOOM_CIZ_MAX
 	const table = ZOOM_RATIO_TABLES[modelId]

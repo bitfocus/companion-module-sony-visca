@@ -2353,6 +2353,36 @@ function rotaryUpDownResetPreset(actionId, name, text) {
 	}
 }
 
+// Knob preset for a pan/tilt/zoom/focus dial: press/release report to the module (fine steps
+// while held, tap action on a release without turning), turning runs the given actions
+function rotaryDialPreset(name, text, dial, rotateLeft, rotateRight) {
+	return {
+		type: 'simple',
+		category: 'Rotation Enabled',
+		name,
+		style: {
+			text,
+			size: '14',
+			png64: image_rotary_bg,
+			color: COLORS.WHITE,
+			bgcolor: COLORS.BLACK,
+			show_topbar: false,
+		},
+		options: {
+			rotaryActions: true,
+		},
+		steps: [
+			{
+				down: [{ actionId: 'dialButton', options: { dial, phase: 'down', tap: true } }],
+				up: [{ actionId: 'dialButton', options: { dial, phase: 'up', tap: true } }],
+				rotate_left: rotateLeft,
+				rotate_right: rotateRight,
+			},
+		],
+		feedbacks: [],
+	}
+}
+
 const rotationEnabledPresets = {
 	'exposure-iris': {
 		type: 'simple',
@@ -2742,6 +2772,34 @@ const rotationEnabledPresets = {
 		'blackLevelAdjust',
 		'Black Level - tap to reset (0)',
 		'Black\\nLevel\\n$(sony-visca:blackLevel)',
+	),
+	'panTilt-panDial': rotaryDialPreset(
+		'Pan - turn to pan, hold and turn for fine steps, tap to center pan',
+		'Pan\\n$(sony-visca:panDegrees)°',
+		'pan',
+		[{ actionId: 'ptStep', options: { dir: 'left', step: 1, fineStep: 1, speed: 12 } }],
+		[{ actionId: 'ptStep', options: { dir: 'right', step: 1, fineStep: 1, speed: 12 } }],
+	),
+	'panTilt-tiltDial': rotaryDialPreset(
+		'Tilt - turn to tilt, hold and turn for fine steps, tap to level tilt',
+		'Tilt\\n$(sony-visca:tiltDegrees)°',
+		'tilt',
+		[{ actionId: 'ptStep', options: { dir: 'down', step: 1, fineStep: 1, speed: 12 } }],
+		[{ actionId: 'ptStep', options: { dir: 'up', step: 1, fineStep: 1, speed: 12 } }],
+	),
+	'lens-zoomDial': rotaryDialPreset(
+		'Zoom - turn to zoom, hold and turn for fine steps, tap for full wide',
+		'Zoom\\n$(sony-visca:zoomRatio)',
+		'zoom',
+		[{ actionId: 'zoomNudge', options: { dir: 'out', speed: 4, duration: 150, fineStep: 1 } }],
+		[{ actionId: 'zoomNudge', options: { dir: 'in', speed: 4, duration: 150, fineStep: 1 } }],
+	),
+	'lens-focusDial': rotaryDialPreset(
+		'Focus - turn to focus (switches to manual), hold and turn for fine steps, tap to toggle auto/manual',
+		'Focus\\n$(sony-visca:focusMode)',
+		'focus',
+		[{ actionId: 'focusStep', options: { dir: 'near', step: 128, fineStep: 1, manual: true } }],
+		[{ actionId: 'focusStep', options: { dir: 'far', step: 128, fineStep: 1, manual: true } }],
 	),
 	'panTilt-speed': {
 		type: 'simple',

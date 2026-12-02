@@ -118,6 +118,8 @@ Blocks 03-05 were recently added for legacy cameras. Please verify:
 - Presets are organized into sections using the new preset structure
 - Camera preset buttons (Preset 1-64 and Select Preset 1-64) keep their preset number in a local variable, `$(local:presetNumber)`. Change it in one place and the button text, actions and feedbacks all follow
 - Added a Pan/Tilt/Zoom/Focus Direct action with tick boxes for which properties to set, and a matching preset in the Pan/Tilt section. Focus can be set to a manual position (switching the camera to manual focus) or to auto focus
+- Added Rotation Enabled presets for Pan, Tilt, Zoom and Focus. Turn for normal steps (pan/tilt 1°, zoom short moves, focus small position steps); hold the dial and turn for fine steps of one position unit. Tap (press and release without turning) to center pan, level tilt, zoom full wide, or toggle auto/manual focus
+- Added Pan/Tilt Step, Zoom Nudge, Focus Step and Dial Press/Release actions (used by the new dials). Fine zoom and normal/fine focus steps need the position from Camera Feedback; without it they fall back to very short slow moves
 - The preset that recalls/saves the Preset Selector's choice now reads "nn Selected Preset" with a clearer tooltip
 - Preset button text colours fall back to black or white when the configured text colour isn't readable on the configured background
 - Fixed the Selected Preset feedback never highlighting; it now has a Preset Number option (which can also be an expression)

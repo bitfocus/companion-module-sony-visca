@@ -1,6 +1,6 @@
 // import { CHOICES } from './choices.js'
 // import { Regex } from '@companion-module/base'
-import { degreesToRaw, rawToDegrees } from './variables.js'
+import { degreesToRaw, getFocusRange, getZoomMax, rawToDegrees } from './variables.js'
 import {
 	CAP_ADVANCED,
 	CAP_ADVANCED_LEGACY,
@@ -63,6 +63,138 @@ function adjustSteppedPictureSetting(self, camId, key, direction) {
 	if (direction === '2') target = current + 1
 	else if (direction === '3') target = current - 1
 	sendSteppedPictureSetting(self, camId, key, target)
+}
+
+// Shared options for the dial "nudge" actions
+const NUDGE_OPTIONS = [
+	{ type: 'number', label: 'Speed (0-7)', id: 'speed', min: 0, max: 7, default: 4 },
+	{
+		type: 'number',
+		label: 'Move time per step (ms)',
+		id: 'duration',
+		min: 30,
+		max: 2000,
+		default: 150,
+		tooltip: 'How long each nudge moves before stopping. Further nudges within this time extend the move.',
+	},
+]
+
+function clampSpeed7(value) {
+	const s = parseInt(value)
+	return Number.isFinite(s) ? Math.max(0, Math.min(7, s)) : 4
+}
+
+// Start a move and schedule its stop. A new nudge before the stop fires restarts the timer,
+// so continuous dial rotation becomes one continuous move.
+function nudge(self, key, startCmd, stopCmd, durationMs) {
+	self.nudgeTimers ??= {}
+	clearTimeout(self.nudgeTimers[key])
+	self.VISCA.send(startCmd)
+	const ms = Math.max(30, Math.min(2000, parseInt(durationMs) || 150))
+	self.nudgeTimers[key] = setTimeout(() => {
+		delete self.nudgeTimers[key]
+		self.VISCA.send(stopCmd)
+	}, ms)
+}
+
+// --- Dial support -----------------------------------------------------------------------
+// Dial presets report press/release so turning while the dial is held can switch to fine
+// steps, and the tap action only runs when the dial was released without being turned.
+
+function dialState(self, key) {
+	self.dials ??= {}
+	return (self.dials[key] ??= { held: false, rotated: false })
+}
+
+// Called by every dial turn. Returns true when the dial is held (fine mode).
+function noteDialTurn(self, key) {
+	const d = dialState(self, key)
+	if (d.held) d.rotated = true
+	return d.held
+}
+
+/**
+ * Next position for a stepped move. Quick successive steps continue from the last target
+ * rather than the polled position, which can lag behind the camera and undo steps.
+ * Returns null when the position is unknown.
+ */
+function nextDialTarget(self, key, current, delta, min, max) {
+	const d = dialState(self, key)
+	const now = Date.now()
+	const base = d.target !== undefined && now - d.targetTime < 1500 ? d.target : current
+	if (!Number.isFinite(base)) return null
+	d.target = Math.max(min, Math.min(max, Math.round(base + delta)))
+	d.targetTime = now
+	return d.target
+}
+
+// Pan/Tilt/Zoom/Focus Direct: `o` uses the ptzfDirect option shape
+function sendPtzfDirect(self, camId, o) {
+	if (o.usePan || o.useTilt) {
+		// VISCA absolute moves always carry both axes: an unticked axis keeps the camera's reported position
+		const toRaw = (value, axis) =>
+			o.units === 'deg' ? degreesToRaw(self.config.model, value, axis, self.state.imageFlip) : value
+		const pan = o.usePan ? toRaw(parseFloat(o.pan), 'pan') : self.state.panPosition
+		const tilt = o.useTilt ? toRaw(parseFloat(o.tilt), 'tilt') : self.state.tiltPosition
+		if (Number.isFinite(pan) && Number.isFinite(tilt)) {
+			const spd = Math.min(Math.max(parseInt(o.speed) || 12, 1), 24)
+			self.VISCA.send(buildPtPositionCmd(self, 0x02, spd, Math.round(pan), Math.round(tilt)))
+		} else {
+			self.log(
+				'warn',
+				'Pan/Tilt/Zoom/Focus Direct: current pan/tilt position unknown (is Camera Feedback off?). Tick both Pan and Tilt to move.',
+			)
+		}
+	}
+	if (o.useZoom) self.VISCA.send(buildLensDirectCmd(camId, 0x47, parseInt(o.zoom)))
+	if (o.useFocus) {
+		if (o.focusMode === 'auto') {
+			self.VISCA.send(camId + '\x01\x04\x38\x02\xFF')
+			self.state.focusMode = 'Auto'
+		} else {
+			// Focus Direct is ignored while auto focus is on, so switch to manual first
+			self.VISCA.send(camId + '\x01\x04\x38\x03\xFF')
+			self.VISCA.send(buildLensDirectCmd(camId, 0x48, parseInt(o.focus)))
+			self.state.focusMode = 'Manual'
+		}
+		self.updateVariables()
+		self.checkAllFeedbacks()
+	}
+}
+
+// What tapping (press and release without turning) each dial does
+function runDialTap(self, camId, dial) {
+	const centerOnly = (flags) => ({ units: 'deg', speed: 12, pan: 0, tilt: 0, ...flags })
+	switch (dial) {
+		case 'pan':
+			sendPtzfDirect(self, camId, centerOnly({ usePan: true }))
+			break
+		case 'tilt':
+			sendPtzfDirect(self, camId, centerOnly({ useTilt: true }))
+			break
+		case 'zoom':
+			self.VISCA.send(buildLensDirectCmd(camId, 0x47, 0))
+			self.state.zoomPosition = 0
+			self.updateVariables()
+			break
+		case 'focus': {
+			const toManual = self.state.focusMode !== 'Manual'
+			self.VISCA.send(camId + '\x01\x04\x38' + (toManual ? '\x03' : '\x02') + '\xFF')
+			self.state.focusMode = toManual ? 'Manual' : 'Auto'
+			self.updateVariables()
+			self.checkAllFeedbacks()
+			break
+		}
+	}
+}
+
+const FINE_STEP_OPTION = {
+	type: 'number',
+	label: 'Fine step while dial is held (position units)',
+	id: 'fineStep',
+	min: 1,
+	max: 1000,
+	default: 1,
 }
 
 const ADJUST_UP_DOWN_RESET = {
@@ -481,37 +613,7 @@ function getPanTiltActionDefinitions(self, camId, speed) {
 				},
 			],
 			callback: async (event) => {
-				const o = event.options
-				if (o.usePan || o.useTilt) {
-					// VISCA absolute moves always carry both axes: an unticked axis keeps the camera's reported position
-					const toRaw = (value, axis) =>
-						o.units === 'deg' ? degreesToRaw(self.config.model, value, axis, self.state.imageFlip) : value
-					const pan = o.usePan ? toRaw(parseFloat(o.pan), 'pan') : self.state.panPosition
-					const tilt = o.useTilt ? toRaw(parseFloat(o.tilt), 'tilt') : self.state.tiltPosition
-					if (Number.isFinite(pan) && Number.isFinite(tilt)) {
-						const spd = Math.min(Math.max(parseInt(o.speed) || 12, 1), 24)
-						self.VISCA.send(buildPtPositionCmd(self, 0x02, spd, Math.round(pan), Math.round(tilt)))
-					} else {
-						self.log(
-							'warn',
-							'Pan/Tilt/Zoom/Focus Direct: current pan/tilt position unknown (is Camera Feedback off?). Tick both Pan and Tilt to move.',
-						)
-					}
-				}
-				if (o.useZoom) self.VISCA.send(buildLensDirectCmd(camId, 0x47, parseInt(o.zoom)))
-				if (o.useFocus) {
-					if (o.focusMode === 'auto') {
-						self.VISCA.send(camId + '\x01\x04\x38\x02\xFF')
-						self.state.focusMode = 'Auto'
-					} else {
-						// Focus Direct is ignored while auto focus is on, so switch to manual first
-						self.VISCA.send(camId + '\x01\x04\x38\x03\xFF')
-						self.VISCA.send(buildLensDirectCmd(camId, 0x48, parseInt(o.focus)))
-						self.state.focusMode = 'Manual'
-					}
-					self.updateVariables()
-					self.checkAllFeedbacks()
-				}
+				sendPtzfDirect(self, camId, event.options)
 			},
 		},
 		ptRelative: {
@@ -563,6 +665,109 @@ function getPanTiltActionDefinitions(self, camId, speed) {
 					self.state.imageFlip,
 				)
 				self.VISCA.send(buildPtPositionCmd(self, 0x02, spd, pan, tilt))
+			},
+		},
+		ptStep: {
+			name: 'Pan/Tilt Step (for dials)',
+			description:
+				'Move a small amount in one direction using the camera’s relative move (works without camera feedback)',
+			options: [
+				{
+					type: 'dropdown',
+					label: 'Direction',
+					id: 'dir',
+					choices: [
+						{ id: 'left', label: 'Pan Left' },
+						{ id: 'right', label: 'Pan Right' },
+						{ id: 'up', label: 'Tilt Up' },
+						{ id: 'down', label: 'Tilt Down' },
+					],
+					default: 'right',
+				},
+				{
+					type: 'number',
+					label: 'Step (degrees)',
+					id: 'step',
+					min: 0.1,
+					max: 45,
+					step: 0.1,
+					default: 1,
+				},
+				FINE_STEP_OPTION,
+				{
+					type: 'number',
+					label: 'Speed (1-24)',
+					id: 'speed',
+					min: 1,
+					max: 24,
+					default: 12,
+				},
+			],
+			callback: async (event) => {
+				const o = event.options
+				const spd = Math.min(Math.max(parseInt(o.speed) || 12, 1), 24)
+				const sign = o.dir === 'left' || o.dir === 'down' ? -1 : 1
+				const axis = o.dir === 'left' || o.dir === 'right' ? 'pan' : 'tilt'
+				let amount
+				if (noteDialTurn(self, axis)) {
+					// Dial held: move by raw position units for precise framing
+					amount = sign * Math.max(1, parseInt(o.fineStep) || 1)
+				} else {
+					const step = Math.abs(parseFloat(o.step) || 1)
+					amount = degreesToRaw(self.config.model, sign * step, axis, self.state.imageFlip)
+				}
+				const pan = axis === 'pan' ? amount : 0
+				const tilt = axis === 'tilt' ? amount : 0
+				// 8x 01 06 03 vv ww <pan amount> <tilt amount> FF — relative to the current position
+				self.VISCA.send(buildPtPositionCmd(self, 0x03, spd, pan, tilt))
+			},
+		},
+		dialButton: {
+			name: 'Dial Press/Release (for dials)',
+			description:
+				'Put "Press" in a dial’s press actions and "Release" in its release actions. Turning while pressed uses fine steps; releasing without turning runs the tap action.',
+			options: [
+				{
+					type: 'dropdown',
+					label: 'Dial',
+					id: 'dial',
+					choices: [
+						{ id: 'pan', label: 'Pan (tap: center pan)' },
+						{ id: 'tilt', label: 'Tilt (tap: level tilt)' },
+						{ id: 'zoom', label: 'Zoom (tap: zoom full wide)' },
+						{ id: 'focus', label: 'Focus (tap: toggle auto/manual focus)' },
+					],
+					default: 'pan',
+				},
+				{
+					type: 'dropdown',
+					label: 'Event',
+					id: 'phase',
+					choices: [
+						{ id: 'down', label: 'Press' },
+						{ id: 'up', label: 'Release' },
+					],
+					default: 'down',
+				},
+				{
+					type: 'checkbox',
+					label: 'Run the tap action on release',
+					id: 'tap',
+					default: true,
+				},
+			],
+			callback: async (event) => {
+				const o = event.options
+				const d = dialState(self, o.dial)
+				if (o.phase === 'down') {
+					d.held = true
+					d.rotated = false
+					return
+				}
+				const tapped = d.held && !d.rotated
+				d.held = false
+				d.rotated = false
+				if (tapped && o.tap) runDialTap(self, camId, o.dial)
 			},
 		},
 		ptSpeedType: {
@@ -726,6 +931,51 @@ function getLensActionDefinitions(self, camId) {
 			options: [],
 			callback: async () => {
 				self.VISCA.send(camId + '\x01\x04\x07\x00\xFF')
+			},
+		},
+		zoomNudge: {
+			name: 'Zoom Nudge (for dials)',
+			description:
+				'Zoom briefly, then stop. Repeated nudges keep zooming, so turning a dial zooms smoothly. While the dial is held, steps by the fine amount instead (needs the zoom position from Camera Feedback).',
+			options: [
+				{
+					type: 'dropdown',
+					label: 'Direction',
+					id: 'dir',
+					choices: [
+						{ id: 'in', label: 'In (tele)' },
+						{ id: 'out', label: 'Out (wide)' },
+					],
+					default: 'in',
+				},
+				...NUDGE_OPTIONS,
+				FINE_STEP_OPTION,
+			],
+			callback: async (event) => {
+				const o = event.options
+				const sign = o.dir === 'out' ? -1 : 1
+				if (noteDialTurn(self, 'zoom')) {
+					const fine = sign * Math.max(1, parseInt(o.fineStep) || 1)
+					const max = getZoomMax(self.config.model, self.state.zoomMode)
+					const target = nextDialTarget(self, 'zoom', self.state.zoomPosition, fine, 0, max)
+					if (target !== null) {
+						self.VISCA.send(buildLensDirectCmd(camId, 0x47, target))
+						self.state.zoomPosition = target
+						self.updateVariables()
+						return
+					}
+					// Position unknown: fall back to the shortest, slowest nudge
+					o.speed = 0
+					o.duration = 30
+				}
+				const base = o.dir === 'out' ? 0x30 : 0x20
+				nudge(
+					self,
+					'zoom',
+					camId + '\x01\x04\x07' + String.fromCharCode(base + clampSpeed7(o.speed)) + '\xFF',
+					camId + '\x01\x04\x07\x00\xFF',
+					o.duration,
+				)
 			},
 		},
 		zoomInHighRes: {
@@ -1051,6 +1301,68 @@ function getLensActionDefinitions(self, camId) {
 			options: [],
 			callback: async () => {
 				self.VISCA.send(camId + '\x01\x04\x08\x00\xFF')
+			},
+		},
+		focusStep: {
+			name: 'Focus Step (for dials)',
+			description:
+				'Step focus by a fixed amount from the current position (Focus Direct). Uses the fine amount while the dial is held. If the focus position is unknown (Camera Feedback off), makes a very short slow focus move instead.',
+			options: [
+				{
+					type: 'dropdown',
+					label: 'Direction',
+					id: 'dir',
+					choices: [
+						{ id: 'far', label: 'Far' },
+						{ id: 'near', label: 'Near' },
+					],
+					default: 'far',
+				},
+				{
+					type: 'number',
+					label: 'Step (position units)',
+					id: 'step',
+					min: 1,
+					max: 4096,
+					default: 128,
+				},
+				FINE_STEP_OPTION,
+				{
+					type: 'checkbox',
+					label: 'Switch to manual focus first',
+					id: 'manual',
+					default: true,
+					tooltip: 'The camera ignores focus moves while auto focus is on',
+				},
+			],
+			callback: async (event) => {
+				const o = event.options
+				if (o.manual && self.state.focusMode !== 'Manual') {
+					self.VISCA.send(camId + '\x01\x04\x38\x03\xFF')
+					self.state.focusMode = 'Manual'
+					self.updateVariables()
+					self.checkAllFeedbacks()
+				}
+				// Higher focus position = nearer
+				const sign = o.dir === 'near' ? 1 : -1
+				const held = noteDialTurn(self, 'focus')
+				const amount = held ? Math.max(1, parseInt(o.fineStep) || 1) : Math.max(1, parseInt(o.step) || 128)
+				const [far, near] = getFocusRange(self.config.model)
+				const target = nextDialTarget(self, 'focus', self.state.focusPosition, sign * amount, far, near)
+				if (target !== null) {
+					self.VISCA.send(buildLensDirectCmd(camId, 0x48, target))
+					self.state.focusPosition = target
+					self.updateVariables()
+					return
+				}
+				const base = o.dir === 'near' ? 0x30 : 0x20
+				nudge(
+					self,
+					'focus',
+					camId + '\x01\x04\x08' + String.fromCharCode(base) + '\xFF',
+					camId + '\x01\x04\x08\x00\xFF',
+					held ? 30 : 60,
+				)
 			},
 		},
 		focusOpaf: {

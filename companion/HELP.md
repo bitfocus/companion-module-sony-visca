@@ -44,6 +44,8 @@ Please refer to the manual for your camera for specific instructions.
 - Pan/Tilt Absolute Position
 - Pan/Tilt/Zoom/Focus Direct
 - Pan/Tilt Relative Move (degrees)
+- Pan/Tilt Step (for dials)
+- Dial Press/Release (for dials)
 - Pan/Tilt Speed Type
 - Ramp Curve
 - Pan Reverse (on/off)
@@ -56,6 +58,7 @@ Please refer to the manual for your camera for specific instructions.
 - Zoom In - variable speed
 - Zoom Out - variable speed
 - Zoom Stop
+- Zoom Nudge (for dials)
 - Zoom In - High Resolution Speed (FR7/AM7)
 - Zoom Out - High Resolution Speed (FR7/AM7)
 - Zoom Stop - High Resolution (FR7/AM7)
@@ -69,6 +72,7 @@ Please refer to the manual for your camera for specific instructions.
 - Focus Near - variable speed
 - Focus Far - variable speed
 - Focus Stop
+- Focus Step (for dials)
 - One Push Auto Focus
 - Focus Infinity
 - Focus Direct Position
@@ -351,6 +355,10 @@ Please refer to the manual for your camera for specific instructions.
 - Gamma Level - tap to reset (0)
 - Black Gamma Level - tap to reset (0)
 - Black Level - tap to reset (0)
+- Pan - turn to pan, hold and turn for fine steps, tap to center pan
+- Tilt - turn to tilt, hold and turn for fine steps, tap to level tilt
+- Zoom - turn to zoom, hold and turn for fine steps, tap for full wide
+- Focus - turn to focus (switches to manual), hold and turn for fine steps, tap to toggle auto/manual
 - Pan/Tilt Speed - tap for default
 - Zoom Speed - tap for standard (1)
 - Focus Speed - tap for standard (1)
