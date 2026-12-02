@@ -398,6 +398,122 @@ function getPanTiltActionDefinitions(self, camId, speed) {
 				self.VISCA.send(buildPtPositionCmd(self, 0x02, spd, pan, tilt))
 			},
 		},
+		ptzfDirect: {
+			name: 'Pan/Tilt/Zoom/Focus Direct',
+			description: 'Move to a position. Tick the properties to set; unticked ones are left as they are.',
+			options: [
+				{ type: 'checkbox', id: 'usePan', label: 'Set Pan', default: true, disableAutoExpression: true },
+				{ type: 'checkbox', id: 'useTilt', label: 'Set Tilt', default: true, disableAutoExpression: true },
+				{ type: 'checkbox', id: 'useZoom', label: 'Set Zoom', default: true, disableAutoExpression: true },
+				{ type: 'checkbox', id: 'useFocus', label: 'Set Focus', default: false, disableAutoExpression: true },
+				{
+					type: 'dropdown',
+					label: 'Pan/Tilt Units',
+					id: 'units',
+					choices: [
+						{ id: 'raw', label: 'Raw' },
+						{ id: 'deg', label: 'Degrees' },
+					],
+					default: 'deg',
+					disableAutoExpression: true,
+					isVisibleExpression: '$(options:usePan) || $(options:useTilt)',
+				},
+				{
+					type: 'number',
+					label: 'Pan/Tilt Speed (1-24)',
+					id: 'speed',
+					min: 1,
+					max: 24,
+					default: 12,
+					isVisibleExpression: '$(options:usePan) || $(options:useTilt)',
+				},
+				{
+					type: 'number',
+					label: 'Pan Position',
+					id: 'pan',
+					tooltip: 'Degrees: e.g. -170 to 170. Raw: model dependent (e.g. -8704 to 8704 for X400)',
+					min: -87040,
+					max: 87040,
+					default: 0,
+					step: 0.1,
+					isVisibleExpression: '$(options:usePan)',
+				},
+				{
+					type: 'number',
+					label: 'Tilt Position',
+					id: 'tilt',
+					tooltip: 'Degrees: e.g. -20 to 90. Raw: model dependent (e.g. -1024 to 4608 for X400)',
+					min: -49539,
+					max: 45999,
+					default: 0,
+					step: 0.1,
+					isVisibleExpression: '$(options:useTilt)',
+				},
+				{
+					type: 'number',
+					label: 'Zoom Position (0-65535)',
+					id: 'zoom',
+					min: 0,
+					max: 65535,
+					default: 0,
+					isVisibleExpression: '$(options:useZoom)',
+				},
+				{
+					type: 'dropdown',
+					label: 'Focus Mode',
+					id: 'focusMode',
+					choices: [
+						{ id: 'manual', label: 'Manual focus at position' },
+						{ id: 'auto', label: 'Auto focus' },
+					],
+					default: 'manual',
+					disableAutoExpression: true,
+					isVisibleExpression: '$(options:useFocus)',
+				},
+				{
+					type: 'number',
+					label: 'Focus Position (0-65535)',
+					id: 'focus',
+					min: 0,
+					max: 65535,
+					default: 32768,
+					isVisibleExpression: "$(options:useFocus) && $(options:focusMode) == 'manual'",
+				},
+			],
+			callback: async (event) => {
+				const o = event.options
+				if (o.usePan || o.useTilt) {
+					// VISCA absolute moves always carry both axes: an unticked axis keeps the camera's reported position
+					const toRaw = (value, axis) =>
+						o.units === 'deg' ? degreesToRaw(self.config.model, value, axis, self.state.imageFlip) : value
+					const pan = o.usePan ? toRaw(parseFloat(o.pan), 'pan') : self.state.panPosition
+					const tilt = o.useTilt ? toRaw(parseFloat(o.tilt), 'tilt') : self.state.tiltPosition
+					if (Number.isFinite(pan) && Number.isFinite(tilt)) {
+						const spd = Math.min(Math.max(parseInt(o.speed) || 12, 1), 24)
+						self.VISCA.send(buildPtPositionCmd(self, 0x02, spd, Math.round(pan), Math.round(tilt)))
+					} else {
+						self.log(
+							'warn',
+							'Pan/Tilt/Zoom/Focus Direct: current pan/tilt position unknown (is Camera Feedback off?). Tick both Pan and Tilt to move.',
+						)
+					}
+				}
+				if (o.useZoom) self.VISCA.send(buildLensDirectCmd(camId, 0x47, parseInt(o.zoom)))
+				if (o.useFocus) {
+					if (o.focusMode === 'auto') {
+						self.VISCA.send(camId + '\x01\x04\x38\x02\xFF')
+						self.state.focusMode = 'Auto'
+					} else {
+						// Focus Direct is ignored while auto focus is on, so switch to manual first
+						self.VISCA.send(camId + '\x01\x04\x38\x03\xFF')
+						self.VISCA.send(buildLensDirectCmd(camId, 0x48, parseInt(o.focus)))
+						self.state.focusMode = 'Manual'
+					}
+					self.updateVariables()
+					self.checkAllFeedbacks()
+				}
+			},
+		},
 		ptRelative: {
 			name: 'Pan/Tilt Relative Move (degrees)',
 			options: [
@@ -5033,6 +5149,15 @@ function writeNibbles(cmd, offset, value, count) {
 	for (let i = 0; i < count; i++) {
 		cmd.writeUInt8((value >> (shift - i * 4)) & 0x0f, offset + i)
 	}
+}
+
+// Zoom (04 47) / Focus (04 48) Direct: 8x 01 04 cc 0p 0q 0r 0s FF
+function buildLensDirectCmd(camId, cmdByte, position) {
+	const pos = Math.max(0, Math.min(0xffff, Number.isFinite(position) ? position : 0))
+	const cmd = Buffer.from(camId + '\x01\x04\x00\x00\x00\x00\x00\xFF', 'binary')
+	cmd.writeUInt8(cmdByte, 3)
+	writeNibbles(cmd, 4, pos, 4)
+	return cmd
 }
 
 function buildPtPositionCmd(self, cmdByte, speed, pan, tilt) {

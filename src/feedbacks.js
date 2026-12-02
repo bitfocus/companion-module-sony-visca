@@ -36,20 +36,29 @@ export function getFeedbackDefinitions(self) {
 				},
 			],
 			callback: function (feedback) {
-				return feedback.options.preset === self.state.lastPresetUsed
+				return Number(feedback.options.preset) === Number(self.state.lastPresetUsed)
 			},
 		},
 		selectedPreset: {
 			type: 'boolean',
 			name: 'Selected Preset',
-			description: 'Highlight the selected preset',
+			description: 'Highlight when the Preset Selector matches this preset number',
 			defaultStyle: {
-				color: COLORS.WHITE,
+				color: COLORS.BLACK,
 				bgcolor: 0x777788,
 			},
-			options: [],
+			options: [
+				{
+					type: 'number',
+					label: 'Preset Number (1-64)',
+					id: 'preset',
+					default: 1,
+					min: 1,
+					max: 64,
+				},
+			],
 			callback: function (feedback) {
-				return feedback.options.preset === self.state.presetSelector
+				return Number(feedback.options.preset) === Number(self.state.presetSelector)
 			},
 		},
 		manualFocus: {

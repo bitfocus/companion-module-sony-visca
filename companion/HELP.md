@@ -42,6 +42,7 @@ Please refer to the manual for your camera for specific instructions.
 - Set Pan and Tilt Speed
 - Pan/Tilt Reset
 - Pan/Tilt Absolute Position
+- Pan/Tilt/Zoom/Focus Direct
 - Pan/Tilt Relative Move (degrees)
 - Pan/Tilt Speed Type
 - Ramp Curve
@@ -257,6 +258,7 @@ Please refer to the manual for your camera for specific instructions.
 - Tilt Up 45°
 - Pan +10°
 - Pan -10°
+- Pan/Tilt/Zoom/Focus Direct - edit the action to set positions
 - Auto Framing Toggle
 
 ### Lens Presets

@@ -116,6 +116,13 @@ Blocks 03-05 were recently added for legacy cameras. Please verify:
 - Requires Companion v4.3 or later. Moves the module to Companion module API 2.0. Companion v4.2 users can stay on v2.13.x
 - Any action option can now be switched to an expression, so variables and expressions work in options such as preset recall, preset selector and Pan/Tilt Absolute Position (#116, #129, #131)
 - Presets are organized into sections using the new preset structure
+- Camera preset buttons (Preset 1-64 and Select Preset 1-64) keep their preset number in a local variable, `$(local:presetNumber)`. Change it in one place and the button text, actions and feedbacks all follow
+- Added a Pan/Tilt/Zoom/Focus Direct action with tick boxes for which properties to set, and a matching preset in the Pan/Tilt section. Focus can be set to a manual position (switching the camera to manual focus) or to auto focus
+- The preset that recalls/saves the Preset Selector's choice now reads "nn Selected Preset" with a clearer tooltip
+- Preset button text colours fall back to black or white when the configured text colour isn't readable on the configured background
+- Fixed the Selected Preset feedback never highlighting; it now has a Preset Number option (which can also be an expression)
+- Selected preset highlight now defaults to black text for readability
+- Preset color settings are always handled as colour numbers, fixing incorrect preset colours on some connections
 - Includes everything from v2.13.0
 - Existing connections and buttons are upgraded automatically
 

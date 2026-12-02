@@ -1,4 +1,4 @@
-import { COLORS } from './colors.js'
+import { COLORS, readableTextColor, toColorNumber } from './colors.js'
 import {
 	image_up,
 	image_down,
@@ -580,6 +580,41 @@ const panTiltPresets = {
 			bgcolor: COLORS.BLACK,
 		},
 		steps: [{ down: [{ actionId: 'ptRelative', options: { speed: 12, pan: -10, tilt: 0 } }] }],
+		feedbacks: [],
+	},
+	'panTilt-ptzfDirect': {
+		type: 'simple',
+		category: 'Pan/Tilt',
+		name: 'Pan/Tilt/Zoom/Focus Direct - edit the action to set positions',
+		keywords: ['ptzf', 'absolute', 'position', 'zoom', 'focus', 'direct'],
+		style: {
+			text: 'PTZF\\nDirect',
+			size: '18',
+			color: COLORS.WHITE,
+			bgcolor: COLORS.BLACK,
+		},
+		steps: [
+			{
+				down: [
+					{
+						actionId: 'ptzfDirect',
+						options: {
+							usePan: true,
+							useTilt: true,
+							useZoom: true,
+							useFocus: false,
+							units: 'deg',
+							speed: 12,
+							pan: 0,
+							tilt: 0,
+							zoom: 0,
+							focusMode: 'manual',
+							focus: 32768,
+						},
+					},
+				],
+			},
+		],
 		feedbacks: [],
 	},
 	'panTilt-autoFraming': {
@@ -2050,10 +2085,21 @@ const systemPresets = {
 }
 
 function getCameraPresets(self) {
-	const textColor = self?.config?.presetColorText ?? COLORS.WHITE
-	const bgColor = self?.config?.presetColorBG ?? COLORS.CHARCOAL
-	const selectedText = self?.config?.presetSelectedText ?? COLORS.WHITE
-	const selectedBG = self?.config?.presetSelectedBG ?? 0x777788
+	const bgColor = toColorNumber(self?.config?.presetColorBG, COLORS.CHARCOAL)
+	const textColor = readableTextColor(toColorNumber(self?.config?.presetColorText, COLORS.WHITE), bgColor)
+	const selectedBG = toColorNumber(self?.config?.presetSelectedBG, 0x777788)
+	const selectedText = readableTextColor(toColorNumber(self?.config?.presetSelectedText, COLORS.BLACK), selectedBG)
+	// Camera preset buttons keep their preset number in a local variable, so the button text,
+	// actions and feedbacks all follow it. Change $(local:presetNumber) once to retarget the button.
+	const presetNumber = { isExpression: true, value: '$(local:presetNumber)' }
+	const presetLocalVariable = (n) => [
+		{
+			variableName: 'presetNumber',
+			variableType: 'simple',
+			startupValue: n,
+			headline: 'Camera preset number (1-64)',
+		},
+	]
 	const presets = {}
 	for (let i = 0; i < 64; i++) {
 		presets['presets-Preset' + i] = {
@@ -2061,11 +2107,12 @@ function getCameraPresets(self) {
 			category: 'Presets',
 			name: 'Preset ' + (i + 1),
 			style: {
-				text: 'Preset\\n' + (i + 1),
+				text: 'Preset\\n$(local:presetNumber)',
 				size: '18',
 				color: textColor,
 				bgcolor: bgColor,
 			},
+			localVariables: presetLocalVariable(i + 1),
 			steps: [
 				{
 					down: [],
@@ -2073,7 +2120,7 @@ function getCameraPresets(self) {
 						{
 							actionId: 'recallPset',
 							options: {
-								val: i + 1,
+								val: presetNumber,
 							},
 							delay: 0,
 						},
@@ -2086,7 +2133,7 @@ function getCameraPresets(self) {
 							{
 								actionId: 'savePset',
 								options: {
-									val: i + 1,
+									val: presetNumber,
 								},
 								delay: 0,
 							},
@@ -2108,7 +2155,7 @@ function getCameraPresets(self) {
 			feedbacks: [
 				{
 					feedbackId: 'lastPresetUsed',
-					options: { preset: i + 1 },
+					options: { preset: presetNumber },
 					style: {
 						color: COLORS.WHITE,
 						bgcolor: COLORS.DARK_ORANGE,
@@ -2116,7 +2163,7 @@ function getCameraPresets(self) {
 				},
 				{
 					feedbackId: 'selectedPreset',
-					options: { preset: i + 1 },
+					options: { preset: presetNumber },
 					style: {
 						color: selectedText,
 						bgcolor: selectedBG,
@@ -2139,18 +2186,19 @@ function getCameraPresets(self) {
 			category: 'Presets',
 			name: 'Set presetSelector variable',
 			style: {
-				text: 'Select\\nPreset\\n' + i,
+				text: 'Select\\nPreset\\n$(local:presetNumber)',
 				size: '18',
 				color: textColor,
 				bgcolor: bgColor,
 				show_topbar: false,
 			},
+			localVariables: presetLocalVariable(i),
 			steps: [
 				{
 					down: [
 						{
 							actionId: 'setPresetSelector',
-							options: { val: i },
+							options: { val: presetNumber },
 						},
 					],
 				},
@@ -2158,7 +2206,7 @@ function getCameraPresets(self) {
 			feedbacks: [
 				{
 					feedbackId: 'selectedPreset',
-					options: { preset: i },
+					options: { preset: presetNumber },
 					style: {
 						color: selectedText,
 						bgcolor: selectedBG,
@@ -2170,10 +2218,10 @@ function getCameraPresets(self) {
 	presets['presets-PresetPS'] = {
 		type: 'simple',
 		category: 'Presets',
-		name: 'Preset using variable presetSelector',
+		name: 'Selected Preset - tap to recall, hold to save the preset chosen with Select Preset',
 		style: {
-			text: 'Preset\\n$(sony-visca:presetSelector)\\nSelect',
-			size: '18',
+			text: '$(sony-visca:presetSelector)\\nSelected\\nPreset',
+			size: '16',
 			color: textColor,
 			bgcolor: bgColor,
 			show_topbar: false,
