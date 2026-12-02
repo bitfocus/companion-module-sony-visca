@@ -317,4 +317,47 @@ export const UpgradeScripts = [
 
 		return result
 	},
+
+	// Position 4 — camera feedback toggle (#137): existing connections keep feedback on
+	function feedbackToggle(_context, props) {
+		const result = { updatedActions: [], updatedConfig: null, updatedFeedbacks: [] }
+		if (props.config && props.config.enableFeedback === undefined) {
+			result.updatedConfig = { ...props.config, enableFeedback: true }
+		}
+		return result
+	},
+
+	// Position 5 — Black Level Direct now uses the web UI scale (-48..+48) instead of raw 0..96
+	function blackLevelScale(_context, props) {
+		const result = { updatedActions: [], updatedConfig: null, updatedFeedbacks: [] }
+		for (const action of props.actions) {
+			// Expressions are left alone: they can't be rescaled safely
+			if (action.actionId === 'blackLevelDirect' && !action.options.val?.isExpression) {
+				const raw = parseInt(unwrap(action.options.val))
+				action.options.val = val(Number.isFinite(raw) ? Math.max(-48, Math.min(48, raw - 48)) : 0)
+				result.updatedActions.push(action)
+			}
+		}
+		return result
+	},
+
+	// Position 6 — Knee Slope / Gamma Level / Black Gamma Level Direct now use -7..+7 instead of raw 0..14
+	function pictureLevelScale(_context, props) {
+		const result = { updatedActions: [], updatedConfig: null, updatedFeedbacks: [] }
+		for (const action of props.actions) {
+			switch (action.actionId) {
+				case 'kneeSlopeDirect':
+				case 'gammaLevelDirect':
+				case 'blackGammaLevel': {
+					// Expressions are left alone: they can't be rescaled safely
+					if (action.options.val?.isExpression) break
+					const raw = parseInt(unwrap(action.options.val))
+					action.options.val = val(Number.isFinite(raw) ? Math.max(-7, Math.min(7, raw - 7)) : 0)
+					result.updatedActions.push(action)
+					break
+				}
+			}
+		}
+		return result
+	},
 ]

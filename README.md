@@ -9,7 +9,7 @@ This module uses the Sony Visca protocol to control PTZ cameras. While it is foc
 
 ### Requirements
 
-- **Companion v3.5 or later** — This module requires `@companion-module/base` v1.11+ which uses the `node22` runtime, supported starting in Companion v3.5.
+- **Companion v4.3 or later** — Version 3 of this module uses Companion module API 2.0 (`@companion-module/base` v2.0), which is supported starting in Companion v4.3. On Companion v4.2, use module version 2.13.x.
 - **Latest camera firmware** — Sony periodically releases firmware updates that fix VISCA protocol issues. Please ensure your camera is running the latest available firmware before reporting bugs. Firmware updates can be found on [Sony's support site](https://www.sony.com/en/articles/product-support).
 
 ### Installing a Development Build
@@ -110,6 +110,26 @@ Blocks 03-05 were recently added for legacy cameras. Please verify:
 3. Block 05: color hue
 
 ## Changes
+
+### v3.0.0
+
+- Requires Companion v4.3 or later. Moves the module to Companion module API 2.0. Companion v4.2 users can stay on v2.13.x
+- Any action option can now be switched to an expression, so variables and expressions work in options such as preset recall, preset selector and Pan/Tilt Absolute Position (#116, #129, #131)
+- Presets are organized into sections using the new preset structure
+- Includes everything from v2.13.0
+- Existing connections and buttons are upgraded automatically
+
+### v2.13.0
+
+- Requires Companion v4.2 or later (module API 1.14)
+- Added a per-connection **Camera Feedback** option. Turn it off to free UDP port 52381 for other applications such as vMix (#137)
+- Added Up/Down/Reset actions for Knee Point, Knee Slope, Gamma Level and Black Gamma Level
+- Added Rotation Enabled presets for Saturation (Color Level), Knee Point, Knee Slope, Gamma Level, Black Gamma Level and Black Level
+- Black Level Direct and the `blackLevel` variable now use the camera's web UI scale (−48 to +48, default 0). Existing buttons are converted automatically
+- Knee Slope, Gamma Level and Black Gamma Level Direct actions now take −7 to +7 (default 0). Existing buttons are converted automatically
+- Fixed One Push Auto Focus appearing on FR7/FR7K/AM7, which use Push AF/MF instead (#88)
+- Added BRC-AM7, SRG-300H, SRG-280SHE/360SHE and SRG-A40/A12 to the module's product list
+- Updated dependencies, including security fixes
 
 ### v2.12.1
 

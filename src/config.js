@@ -34,6 +34,15 @@ export function getConfigDefinitions(CHOICES) {
 			choices: CHOICES.CAMERA_ID,
 		},
 		{
+			type: 'checkbox',
+			id: 'enableFeedback',
+			label: 'Camera Feedback',
+			width: 12,
+			default: true,
+			description:
+				'Sony cameras always reply to UDP port 52381, so only one program on this computer can receive camera feedback. Turn this off to send commands only and leave port 52381 free for another program such as vMix. With feedback off, variables and feedbacks only reflect what Companion has sent.',
+		},
+		{
 			type: 'static-text',
 			id: 'info',
 			width: 12,

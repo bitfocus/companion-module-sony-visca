@@ -308,7 +308,7 @@ const variables = [
 	{ variableId: 'wbOffset', name: 'White Balance Offset', block: '097e7e02' },
 	{ variableId: 'cameraIdReported', name: 'Camera ID (reported)', block: '097e7e02' },
 	{ variableId: 'kneeMode', name: 'Knee Mode (Manual/Auto)', block: '097e7e02', models: CAP_X400_X1000 },
-	{ variableId: 'kneeSlope', name: 'Knee Slope', block: '097e7e02', models: CAP_X400_X1000 },
+	{ variableId: 'kneeSlope', name: 'Knee Slope (-7 to +7)', block: '097e7e02', models: CAP_X400_X1000 },
 	{ variableId: 'kneeSetting', name: 'Knee Setting (on/off)', block: '097e7e02', models: CAP_X400_X1000 },
 	{ variableId: 'kneePoint', name: 'Knee Point', block: '097e7e02', models: CAP_X400_X1000 },
 	// Block 097e7e03 — Enlargement 1
@@ -325,11 +325,11 @@ const variables = [
 	{ variableId: 'chromaSuppress', name: 'Chroma Suppress Level', block: '097e7e03', models: CAP_X400_X1000 },
 	{ variableId: 'gainLimit', name: 'Max Gain Limit', block: '097e7e03' },
 	// Block 097e7e04 — Enlargement 2
-	{ variableId: 'blackLevel', name: 'Black Level', block: '097e7e04', models: CAP_X400_X1000 },
+	{ variableId: 'blackLevel', name: 'Black Level (-48 to +48)', block: '097e7e04', models: CAP_X400_X1000 },
 	{ variableId: 'veLevel', name: 'Visibility Enhancer Level', block: '097e7e04' },
-	{ variableId: 'blackGammaLevel', name: 'Black Gamma Level', block: '097e7e04', models: CAP_X400_X1000 },
+	{ variableId: 'blackGammaLevel', name: 'Black Gamma Level (-7 to +7)', block: '097e7e04', models: CAP_X400_X1000 },
 	{ variableId: 'veBrightnessComp', name: 'VE Brightness Compensation', block: '097e7e04' },
-	{ variableId: 'gammaLevel', name: 'Gamma Level', block: '097e7e04', models: CAP_X400_X1000 },
+	{ variableId: 'gammaLevel', name: 'Gamma Level (-7 to +7)', block: '097e7e04', models: CAP_X400_X1000 },
 	{ variableId: 'veCompLevel', name: 'VE Compensation Level', block: '097e7e04' },
 	{ variableId: 'blackGammaRange', name: 'Black Gamma Range', block: '097e7e04', models: CAP_X400_X1000 },
 	{ variableId: 'gammaOffset', name: 'Gamma Offset', block: '097e7e04', models: CAP_X400_X1000 },

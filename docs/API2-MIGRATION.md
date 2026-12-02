@@ -6,11 +6,24 @@ This document records every change made to migrate from `@companion-module/base`
 
 ## Dependencies
 
-| Package | Before | After |
-|---|---|---|
-| `@companion-module/base` | `~1.11.0` | `~2.0.3` |
-| `@companion-module/tools` | `^2.6.1` | `^3.0.0` |
-| Node engine | `>=22 <23` | `^22.20` |
+| Package                   | Before     | After     |
+| ------------------------- | ---------- | --------- |
+| `@companion-module/base`  | `~1.11.0`  | `~2.0.4`  |
+| `@companion-module/tools` | `^2.6.1`   | `^3.2.1`  |
+| `eslint`                  | `^9.27.0`  | `^10.2.0` |
+| Node engine               | `>=22 <23` | `^22.20`  |
+
+**Why base 2.0.x:** Companion 4.3 accepts only module API 2.0.x, while 5.0 accepts up to 2.1 and 5.1 up to 2.2. Staying on 2.0.x lets one v3 build run on Companion 4.3, 5.0 and 5.1. Moving to 2.1+ (for action results, gauges, preset alternatives or the `node26` runtime) would drop Companion 4.3. Tools 3.2 bundles an eslint 10 config, so eslint must be 10.x.
+
+## Merging later master changes into api2
+
+When merging new `master` (API 1.x) work into `api2`:
+
+- Resolve `package.json`/`yarn.lock` by keeping the API 2.0 dependencies, then `yarn install`.
+- New presets must use `type: 'simple'` (master uses `'button'`).
+- New upgrade scripts must read options with `unwrap()`, write them with `val()`, and skip options where `isExpression` is true. Config values stay plain.
+- Keep upgrade script positions identical on both lines. Never add a script to only one line.
+- Replace any no-argument `checkFeedbacks()` with `checkAllFeedbacks()`.
 
 ---
 
@@ -34,6 +47,7 @@ Add `"type": "connection"` to the root object. This is a new required field.
 **File:** `src/main.js`
 
 **Before:**
+
 ```javascript
 import { InstanceBase, InstanceStatus, runEntrypoint } from '@companion-module/base'
 import { UpgradeScripts } from './upgrades.js'
@@ -43,6 +57,7 @@ runEntrypoint(SonyVISCAInstance, UpgradeScripts)
 ```
 
 **After:**
+
 ```javascript
 import { InstanceBase, InstanceStatus } from '@companion-module/base'
 // ...
@@ -59,6 +74,7 @@ export { UpgradeScripts } from './upgrades.js'
 **File:** `src/variables.js`
 
 **Before:**
+
 ```javascript
 this.setVariableDefinitions([
   { variableId: 'panPosition', name: 'Pan Position' },
@@ -67,6 +83,7 @@ this.setVariableDefinitions([
 ```
 
 **After:**
+
 ```javascript
 this.setVariableDefinitions({
   panPosition: { name: 'Pan Position' },
@@ -95,6 +112,7 @@ All 35 calls to `this.checkFeedbacks()` (no arguments) must become `this.checkAl
 **File:** `src/actions.js` (custom VISCA command action)
 
 **Before:**
+
 ```javascript
 event.options.cmd = await context.parseVariablesInString(event.options.cmd)
 ```
@@ -112,11 +130,13 @@ event.options.cmd = await context.parseVariablesInString(event.options.cmd)
 In API 2.0, action/feedback options arrive as `{ isExpression: false, value: <actualValue> }` instead of bare values. All existing upgrade scripts that read or write `action.options.xyz` or `feedback.options.xyz` must be updated to handle this wrapper.
 
 **Before:**
+
 ```javascript
 action.options = { val: '1' }
 ```
 
 **After:**
+
 ```javascript
 action.options = { val: { isExpression: false, value: '1' } }
 ```
@@ -132,11 +152,13 @@ Reads must also unwrap: `action.options.val` → `action.options.val.value` (wit
 **File:** `src/presets.js`
 
 **Before:** Presets use a flat `category` property:
+
 ```javascript
 { type: 'button', category: 'Pan/Tilt', name: 'Up', ... }
 ```
 
 **After:** Presets are registered via `setPresetDefinitions(structure, presets)` with two arguments:
+
 1. `presets` — flat object of preset definitions (remove `category`, change `type: 'button'` to `type: 'simple'`)
 2. `structure` — array of sections that reference preset IDs directly (no groups needed for simple cases)
 
@@ -155,6 +177,7 @@ const structure = [
 ## Step 8: Upgrade package.json dependencies
 
 Update `package.json`:
+
 - `@companion-module/base`: `~1.11.0` → `~2.0.3`
 - `@companion-module/tools`: `^2.6.1` → `^3.0.0`
 - `eslint`: `^9.27.0` → `^9.39.3` (peer dep of tools 3.x)
@@ -171,17 +194,22 @@ Run `yarn install` to update lockfile.
 ## Additional Changes (non-breaking, but recommended)
 
 ### Feedback lifecycle
+
 - `subscribe` callback removed (we don't use it — no changes needed)
 - `callback` now receives `previousOptions` parameter for change detection
 
 ### isVisible → isVisibleExpression
+
 - We don't use function-based `isVisible` — no changes needed
 
 ### relativeDelay removed from presets
+
 - We don't use `relativeDelay` — no changes needed. All delays are now relative by default.
 
 ### New logging utility
+
 - Optional: can adopt `createModuleLogger` for scoped logging
 
 ### sortName property
+
 - Optional: can add `sortName` to actions/feedbacks for UI ordering

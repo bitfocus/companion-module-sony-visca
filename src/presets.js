@@ -2277,6 +2277,34 @@ function getCameraPresets(self) {
 	return presets
 }
 
+// Knob preset for an "Adjust (up/down/reset)" action using the 2=Up, 3=Down, 0=Reset convention
+function rotaryUpDownResetPreset(actionId, name, text) {
+	return {
+		type: 'simple',
+		category: 'Rotation Enabled',
+		name,
+		style: {
+			text,
+			size: '14',
+			png64: image_rotary_bg,
+			color: COLORS.WHITE,
+			bgcolor: COLORS.BLACK,
+			show_topbar: false,
+		},
+		options: {
+			rotaryActions: true,
+		},
+		steps: [
+			{
+				down: [{ actionId, options: { val: '0' } }],
+				rotate_left: [{ actionId, options: { val: '3' } }],
+				rotate_right: [{ actionId, options: { val: '2' } }],
+			},
+		],
+		feedbacks: [],
+	}
+}
+
 const rotationEnabledPresets = {
 	'exposure-iris': {
 		type: 'simple',
@@ -2637,6 +2665,36 @@ const rotationEnabledPresets = {
 		],
 		feedbacks: [],
 	},
+	'color-saturation': rotaryUpDownResetPreset(
+		'colorLevelAdjust',
+		'Saturation (Color Level) - tap to reset',
+		'Satur-\\nation\\n$(sony-visca:colorGain)',
+	),
+	'picture-kneePoint': rotaryUpDownResetPreset(
+		'kneePointAdjust',
+		'Knee Point - tap to reset (6)',
+		'Knee\\nPoint\\n$(sony-visca:kneePoint)',
+	),
+	'picture-kneeSlope': rotaryUpDownResetPreset(
+		'kneeSlopeAdjust',
+		'Knee Slope - tap to reset (0)',
+		'Knee\\nSlope\\n$(sony-visca:kneeSlope)',
+	),
+	'picture-gammaLevel': rotaryUpDownResetPreset(
+		'gammaLevelAdjust',
+		'Gamma Level - tap to reset (0)',
+		'Gamma\\nLevel\\n$(sony-visca:gammaLevel)',
+	),
+	'picture-blackGammaLevel': rotaryUpDownResetPreset(
+		'blackGammaLevelAdjust',
+		'Black Gamma Level - tap to reset (0)',
+		'Black\\nGamma\\n$(sony-visca:blackGammaLevel)',
+	),
+	'picture-blackLevel': rotaryUpDownResetPreset(
+		'blackLevelAdjust',
+		'Black Level - tap to reset (0)',
+		'Black\\nLevel\\n$(sony-visca:blackLevel)',
+	),
 	'panTilt-speed': {
 		type: 'simple',
 		category: 'Rotation Enabled',

@@ -25,6 +25,58 @@ import {
 	filterByModel,
 } from './model-caps.js'
 
+// Picture settings that only have a Direct command (8x 01 7E 01 cc 0p 0p FF).
+// `offset` converts between the raw value sent to the camera and the state/variable value
+// (the inquiry parser stores knee slope and gamma levels centred on 0).
+const STEPPED_PICTURE_SETTINGS = {
+	kneePoint: { cmd: 0x6e, min: 0, max: 12, reset: 6, offset: 0 },
+	kneeSlope: { cmd: 0x6f, min: 0, max: 14, reset: 7, offset: 7 },
+	gammaLevel: { cmd: 0x71, min: 0, max: 14, reset: 7, offset: 7 },
+	blackGammaLevel: { cmd: 0x72, min: 0, max: 14, reset: 7, offset: 7 },
+}
+
+function sendSteppedPictureSetting(self, camId, key, raw) {
+	const def = STEPPED_PICTURE_SETTINGS[key]
+	const val = Math.max(def.min, Math.min(def.max, Math.round(raw)))
+	const cmd = Buffer.from(camId + '\x01\x7E\x01\x00\x00\x00\xFF', 'binary')
+	cmd.writeUInt8(def.cmd, 4)
+	cmd.writeUInt8((val >> 4) & 0x0f, 5)
+	cmd.writeUInt8(val & 0x0f, 6)
+	self.VISCA.send(cmd)
+	// Optimistic update; polling replaces it with the camera's value on the next cycle
+	self.state[key] = val - def.offset
+	self.updateVariables()
+}
+
+// Direct set from a user-facing level (e.g. -7..+7 for knee slope and gamma levels)
+function setSteppedPictureLevel(self, camId, key, level) {
+	const def = STEPPED_PICTURE_SETTINGS[key]
+	sendSteppedPictureSetting(self, camId, key, (parseInt(level) || 0) + def.offset)
+}
+
+// Up/Down/Reset for a Direct-only setting, stepping from the last known value
+function adjustSteppedPictureSetting(self, camId, key, direction) {
+	const def = STEPPED_PICTURE_SETTINGS[key]
+	const known = self.state[key]
+	const current = typeof known === 'number' ? known + def.offset : def.reset
+	let target = def.reset
+	if (direction === '2') target = current + 1
+	else if (direction === '3') target = current - 1
+	sendSteppedPictureSetting(self, camId, key, target)
+}
+
+const ADJUST_UP_DOWN_RESET = {
+	type: 'dropdown',
+	label: 'Adjust',
+	id: 'val',
+	choices: [
+		{ id: '2', label: 'Up' },
+		{ id: '3', label: 'Down' },
+		{ id: '0', label: 'Reset' },
+	],
+	default: '0',
+}
+
 export function getActionDefinitions(self) {
 	const camId = String.fromCharCode(parseInt(self.state.viscaId))
 	let speed = getSpeedCodes(self)
@@ -887,6 +939,8 @@ function getLensActionDefinitions(self, camId) {
 		},
 		focusOpaf: {
 			name: 'One Push Auto Focus',
+			// FR7/AM7 don't implement 04 18; they use Push AF/MF (7E 04 58) instead (#88)
+			excludeModels: CAP_FR7_AM7,
 			options: [],
 			callback: async () => {
 				self.VISCA.send(camId + '\x01\x04\x18\x01\xFF')
@@ -2726,19 +2780,23 @@ function getColorActionDefinitions(self, camId) {
 			options: [
 				{
 					type: 'number',
-					label: 'Gamma Level (0-14)',
+					label: 'Gamma Level (-7 to +7)',
 					id: 'val',
-					min: 0,
-					max: 14,
-					default: 7,
+					min: -7,
+					max: 7,
+					default: 0,
 				},
 			],
 			callback: async (event) => {
-				const val = parseInt(event.options.val) & 0xff
-				let cmd = Buffer.from(camId + '\x01\x7E\x01\x71\x00\x00\xFF', 'binary')
-				cmd.writeUInt8((val >> 4) & 0x0f, 5)
-				cmd.writeUInt8(val & 0x0f, 6)
-				self.VISCA.send(cmd)
+				setSteppedPictureLevel(self, camId, 'gammaLevel', event.options.val)
+			},
+		},
+		gammaLevelAdjust: {
+			models: CAP_X400_X1000,
+			name: 'Gamma Level Adjust (up/down/reset)',
+			options: [ADJUST_UP_DOWN_RESET],
+			callback: async (event) => {
+				adjustSteppedPictureSetting(self, camId, 'gammaLevel', event.options.val)
 			},
 		},
 		kneeSetting: {
@@ -2905,19 +2963,23 @@ function getColorActionDefinitions(self, camId) {
 			options: [
 				{
 					type: 'number',
-					label: 'Black Level (0-96)',
+					label: 'Black Level (-48 to +48)',
 					id: 'val',
-					min: 0,
-					max: 96,
-					default: 48,
+					min: -48,
+					max: 48,
+					default: 0,
 				},
 			],
 			callback: async (event) => {
-				const val = parseInt(event.options.val) & 0xff
+				// Shown as -48..+48 (matches the camera's web UI); sent as 00-60 with 30 = 0
+				const level = Math.max(-48, Math.min(48, parseInt(event.options.val) || 0))
+				const raw = level + 48
 				let cmd = Buffer.from(camId + '\x01\x7E\x04\x45\x00\x00\xFF', 'binary')
-				cmd.writeUInt8((val >> 4) & 0x0f, 5)
-				cmd.writeUInt8(val & 0x0f, 6)
+				cmd.writeUInt8((raw >> 4) & 0x0f, 5)
+				cmd.writeUInt8(raw & 0x0f, 6)
 				self.VISCA.send(cmd)
+				self.state.blackLevel = level
+				self.updateVariables()
 			},
 		},
 		pictureProfile: {
@@ -3047,19 +3109,23 @@ function getColorActionDefinitions(self, camId) {
 			options: [
 				{
 					type: 'number',
-					label: 'Knee Slope (0-14)',
+					label: 'Knee Slope (-7 to +7)',
 					id: 'val',
-					min: 0,
-					max: 14,
-					default: 7,
+					min: -7,
+					max: 7,
+					default: 0,
 				},
 			],
 			callback: async (event) => {
-				const val = parseInt(event.options.val) & 0xff
-				let cmd = Buffer.from(camId + '\x01\x7E\x01\x6F\x00\x00\xFF', 'binary')
-				cmd.writeUInt8((val >> 4) & 0x0f, 5)
-				cmd.writeUInt8(val & 0x0f, 6)
-				self.VISCA.send(cmd)
+				setSteppedPictureLevel(self, camId, 'kneeSlope', event.options.val)
+			},
+		},
+		kneeSlopeAdjust: {
+			models: CAP_X400_X1000,
+			name: 'Knee Slope Adjust (up/down/reset)',
+			options: [ADJUST_UP_DOWN_RESET],
+			callback: async (event) => {
+				adjustSteppedPictureSetting(self, camId, 'kneeSlope', event.options.val)
 			},
 		},
 		kneePointDirect: {
@@ -3076,11 +3142,15 @@ function getColorActionDefinitions(self, camId) {
 				},
 			],
 			callback: async (event) => {
-				const val = parseInt(event.options.val) & 0xff
-				let cmd = Buffer.from(camId + '\x01\x7E\x01\x6E\x00\x00\xFF', 'binary')
-				cmd.writeUInt8((val >> 4) & 0x0f, 5)
-				cmd.writeUInt8(val & 0x0f, 6)
-				self.VISCA.send(cmd)
+				sendSteppedPictureSetting(self, camId, 'kneePoint', parseInt(event.options.val))
+			},
+		},
+		kneePointAdjust: {
+			models: CAP_X400_X1000,
+			name: 'Knee Point Adjust (up/down/reset)',
+			options: [ADJUST_UP_DOWN_RESET],
+			callback: async (event) => {
+				adjustSteppedPictureSetting(self, camId, 'kneePoint', event.options.val)
 			},
 		},
 		blackGammaLevel: {
@@ -3089,19 +3159,23 @@ function getColorActionDefinitions(self, camId) {
 			options: [
 				{
 					type: 'number',
-					label: 'Black Gamma Level (0-14)',
+					label: 'Black Gamma Level (-7 to +7)',
 					id: 'val',
-					min: 0,
-					max: 14,
-					default: 7,
+					min: -7,
+					max: 7,
+					default: 0,
 				},
 			],
 			callback: async (event) => {
-				const val = parseInt(event.options.val) & 0xff
-				let cmd = Buffer.from(camId + '\x01\x7E\x01\x72\x00\x00\xFF', 'binary')
-				cmd.writeUInt8((val >> 4) & 0x0f, 5)
-				cmd.writeUInt8(val & 0x0f, 6)
-				self.VISCA.send(cmd)
+				setSteppedPictureLevel(self, camId, 'blackGammaLevel', event.options.val)
+			},
+		},
+		blackGammaLevelAdjust: {
+			models: CAP_X400_X1000,
+			name: 'Black Gamma Level Adjust (up/down/reset)',
+			options: [ADJUST_UP_DOWN_RESET],
+			callback: async (event) => {
+				adjustSteppedPictureSetting(self, camId, 'blackGammaLevel', event.options.val)
 			},
 		},
 		blackGammaRange: {
